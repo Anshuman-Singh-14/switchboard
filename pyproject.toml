@@ -14,7 +14,8 @@ authors = [{ name = "Anshuman Singh" }]
 dependencies = ["pydantic>=2.14,<3"]
 
 [project.optional-dependencies]
-dev = ["pytest>=9,<10"]
+# Windows has no timezone database of its own; tests use Asia/Kolkata.
+dev = ["pytest>=9,<10", "tzdata"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
