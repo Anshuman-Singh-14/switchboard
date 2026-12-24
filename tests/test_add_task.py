@@ -107,6 +107,10 @@ def test_hour_without_am_or_pm(text, due):
         "finish 1/2 of assignment",  # not 1 February
         "fees due 31/2",  # no such date
         "hello how are you",
+        "dentist the day after tomorrow around half past five",
+        "gym every monday wednesday and friday at 6 am",  # the list needs commas
+        "pay the bill tomorrow 5 pm, nudge me a day earlier",
+        "walk tomorrow 6 pm in the evening",
     ],
 )
 def test_guesses_lower_the_confidence(text):
@@ -124,6 +128,11 @@ def test_task_without_a_date():
     result = parse("add task: read chapter 4")
 
     assert (result.title, result.due_at, result.has_time) == ("read chapter 4", None, False)
+
+
+def test_knows_when_a_reminder_is_not_wanted():
+    assert parse("lab tomorrow 4 pm, don't remind me").no_reminder
+    assert not parse("lab tomorrow 4 pm").no_reminder
 
 
 def test_duration():
@@ -148,3 +157,27 @@ def test_uses_the_callers_timezone():
 @pytest.mark.parametrize("text", ["", "   ", "tomorrow 4 pm"])
 def test_nothing_to_add(text):
     assert parse(text) is None
+
+
+@pytest.mark.parametrize(
+    ("words", "seconds"),
+    [
+        ("in 30 seconds", 30),
+        ("in 45 secs", 45),
+        ("after a second", 1),
+        ("in half a minute", 30),
+        ("in 1 minute and 30 seconds", 90),
+        ("in 2 min 10 sec", 130),
+        ("in 1 hour 5 minutes 20 seconds", 3920),
+    ],
+)
+def test_seconds_from_now(words, seconds):
+    for text in (f"remind me to do something {words}", f"remind me {words} to do something"):
+        result = parse(text)
+        assert (result.title, result.reminder_offsets_min) == ("do something", [0])
+        assert (result.due_at - NOW).total_seconds() == seconds
+        assert (result.has_time, result.confidence) == (True, SURE)
+
+
+def test_seconds_that_were_not_understood_are_a_doubt():
+    assert parse("lab tomorrow 4 pm, remind me 30 seconds before").confidence < SURE

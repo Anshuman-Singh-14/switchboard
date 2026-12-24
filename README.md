@@ -37,6 +37,7 @@ A parser is a function that takes the text and the current time. It returns an
 | `due_at` | datetime with timezone, or null | When it is due. The planner returns UTC |
 | `has_time` | bool | False when only a date was given |
 | `reminder_offsets_min` | list of integers | Minutes before `due_at` to remind. 0 means at that moment |
+| `no_reminder` | bool | True when the sentence says not to remind, like "don't remind me" |
 | `duration_min` | integer or null | How long it takes |
 | `repeat_days` | list of integers | Weekdays it repeats on, 0 is Monday and 6 is Sunday. Empty when it doesn't repeat. `due_at` is the first time |
 | `confidence` | number from 0 to 1 | How sure the parser is |
@@ -51,7 +52,7 @@ in India is stored as 7 January 18:30 UTC.
 | Kind | Examples |
 |---|---|
 | Days | `today`, `tomorrow`, `friday`, `next monday`, `25 dec`, `25/12`, `on the 5th`, `in 3 days` |
-| Times | `4 pm`, `16:30`, `at 4`, `noon`, `in 20 minutes` |
+| Times | `4 pm`, `16:30`, `at 4`, `noon`, `in 20 minutes`, `in 30 seconds` |
 | Reminders | `remind me 30 min before`, `at least half an hour before`, `with a 10 min reminder` |
 | Length | `for 2 hours` |
 | Repeats | `every monday`, `every mon, wed and fri`, `daily`, `every morning`, `on weekdays`, `every weekend` |

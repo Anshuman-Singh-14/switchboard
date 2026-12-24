@@ -12,6 +12,7 @@ class ActionResult(BaseModel):
     due_at: AwareDatetime | None = None
     has_time: bool = False
     reminder_offsets_min: list[NonNegativeInt] = Field(default_factory=list)
+    no_reminder: bool = False  # they asked not to be reminded
     duration_min: PositiveInt | None = None
     # Weekdays it comes back on: 0 is Monday, 6 is Sunday. Empty means it doesn't repeat.
     repeat_days: list[Annotated[int, Field(ge=0, le=6)]] = Field(default_factory=list)

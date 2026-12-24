@@ -8,8 +8,8 @@ from datetime import UTC, date, datetime, time, timedelta
 
 from switchboard.models import ActionResult
 from switchboard.planner.dates import Day, take_day
-from switchboard.planner.durations import HOURS_OR_MINUTES, to_minutes
-from switchboard.planner.reminders import take_reminders
+from switchboard.planner.durations import FROM_NOW, HOURS_OR_MINUTES, to_minutes, to_seconds
+from switchboard.planner.reminders import NO_REMINDER, take_reminders
 from switchboard.planner.repeats import repeating_day, take_repeat
 from switchboard.planner.text import take
 from switchboard.planner.times import Clock, take_time
@@ -25,6 +25,12 @@ COMMAND = (
 LEFTOVER = (
     r"\b(?:every|daily|weekly|monthly)\b|\b(?:at|to|till|until|from|by)\s+\d"
     r"|\b(?:today|tomorrow|noon)\b|\d\s*[ap]m\b|(?:^|\s)-\s*\d"
+    r"|\b(?:half|quarter)\s+(?:past|to)\b|\bo'?clock\b"
+    r"|\b(?:mon|tues|wednes|thurs|fri|satur|sun)days?\b"
+    r"|\b(?:in\s+the|at)\s+(?:morning|afternoon|evening|night)\b"
+    r"|\b(?:this|next)\s+(?:week|weekend|month)\b"
+    r"|\d\s*(?:seconds?|secs?)\b"
+    r"|\bremind(?:er)?\b|\b(?:nudge|alert|notify|ping)\s+me\b"
 )
 
 
@@ -34,9 +40,9 @@ def parse_add_task(text: str, now: datetime) -> ActionResult | None:
     reminders, rest = take_reminders(text)
 
     length, rest = take(rf"\bfor\s+({HOURS_OR_MINUTES})", rest)
-    from_now, rest = take(rf"\b(?:in|after)\s+({HOURS_OR_MINUTES})", rest)
+    from_now, rest = take(rf"\b(?:in|after)\s+({FROM_NOW})", rest)
     if from_now:  # "in 20 minutes" gives an exact moment, no date needed
-        due_at = now.astimezone(UTC) + timedelta(minutes=to_minutes(from_now[1]))
+        due_at = now.astimezone(UTC) + timedelta(seconds=to_seconds(from_now[1]))
         has_time = True
     else:
         repeat, part, rest = take_repeat(rest)
@@ -53,12 +59,12 @@ def parse_add_task(text: str, now: datetime) -> ActionResult | None:
 
     command, rest = take(COMMAND, rest)
     title = _tidy(rest)
+    doubts += bool(re.search(LEFTOVER, title, re.IGNORECASE))
     if not title:
         if not reminders:
             return None
         title = "Reminder"
 
-    doubts += bool(re.search(LEFTOVER, title, re.IGNORECASE))
     doubts += bool(reminders) and not has_time  # nothing to count back from
     doubts += due_at is None and not (command or reminders)  # may not be a task at all
     return ActionResult(
@@ -67,6 +73,7 @@ def parse_add_task(text: str, now: datetime) -> ActionResult | None:
         due_at=due_at,
         has_time=has_time,
         reminder_offsets_min=reminders,
+        no_reminder=bool(re.search(NO_REMINDER, text, re.IGNORECASE)),
         duration_min=(to_minutes(length[1]) or None) if length else None,
         repeat_days=repeat,
         confidence=round(SURE * DOUBT**doubts, 2),
