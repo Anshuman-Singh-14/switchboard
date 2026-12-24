@@ -1,0 +1,50 @@
+"""Finds repeating days: "every monday", "daily", "on weekdays"."""
+
+import re
+from datetime import date, timedelta
+
+from switchboard.planner.dates import WEEKDAYS, Day
+from switchboard.planner.text import take
+
+_NAME = r"(?:mon(?:day)?|tue(?:s(?:day)?)?|wed(?:nesday)?|thu(?:rs?(?:day)?)?|fri(?:day)?|sat(?:urday)?|sun(?:day)?)s?\b"
+
+REPEAT = (
+    rf"(?:\b(?:every|each)\s+(?P<names>{_NAME}(?:(?:\s*(?:,|&|/|\band\b))+\s*{_NAME})*)"
+    r"|(?:\bon\s+)?\b(?:(?:every|each)\s+)?(?:(?P<weekday>weekdays?)|(?P<weekend>weekends?))\b"
+    r"|\b(?:(?:every|each)\s*day|daily)\b"
+    r")(?:\s+(?P<part>morning|afternoon|evening|night)\b)?"
+    r"|\b(?:every|each)\s+(?P<part_only>morning|afternoon|evening|night)\b"
+)
+STARTING = r"\b(?:starting|from)\s+(?=(?:from\s+)?(?:today|tomorrow|next)\b)"
+
+
+def take_repeat(text: str) -> tuple[list[int], str | None, str]:
+    """Returns the days (0 is Monday), the part of the day if given, and the rest."""
+    match, rest = take(REPEAT, text)
+    # "this weekend" and "weekday clothes" are not repeats, but "weekends" is.
+    single = match and re.match(r"(?:on\s+)?week(?:day|end)\b", match[0], re.IGNORECASE)
+    if not match or single:
+        return [], None, text
+
+    if match["names"]:
+        names = re.findall(_NAME, match["names"], re.IGNORECASE)
+        days = sorted({WEEKDAYS.index(name[:3].lower()) for name in names})
+    elif match["weekday"]:
+        days = [0, 1, 2, 3, 4]
+    elif match["weekend"]:
+        days = [5, 6]
+    else:
+        days = [0, 1, 2, 3, 4, 5, 6]
+    part = match["part"] or match["part_only"]
+    return days, part and part.lower(), take(STARTING, rest)[1]
+
+
+def first_days(repeat: list[int], start: date) -> list[date]:
+    """The repeating days in the week from start, and the same day a week later."""
+    week = (start + timedelta(n) for n in range(8))
+    return [day for day in week if day.weekday() in repeat]
+
+
+def repeating_day(repeat: list[int], part: str | None, start: Day | None, today: date) -> Day:
+    first = start.options[0] if start else today
+    return Day(first_days(repeat, first), part or (start and start.part), bool(start and start.unsure))

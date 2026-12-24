@@ -10,6 +10,7 @@ from switchboard.models import ActionResult
 from switchboard.planner.dates import Day, take_day
 from switchboard.planner.durations import HOURS_OR_MINUTES, to_minutes
 from switchboard.planner.reminders import take_reminders
+from switchboard.planner.repeats import repeating_day, take_repeat
 from switchboard.planner.text import take
 from switchboard.planner.times import Clock, take_time
 
@@ -29,6 +30,7 @@ LEFTOVER = (
 
 def parse_add_task(text: str, now: datetime) -> ActionResult | None:
     doubts = 0
+    repeat: list[int] = []
     reminders, rest = take_reminders(text)
 
     length, rest = take(rf"\bfor\s+({HOURS_OR_MINUTES})", rest)
@@ -37,9 +39,16 @@ def parse_add_task(text: str, now: datetime) -> ActionResult | None:
         due_at = now.astimezone(UTC) + timedelta(minutes=to_minutes(from_now[1]))
         has_time = True
     else:
+        repeat, part, rest = take_repeat(rest)
         day, rest = take_day(rest, now.date())
+        if repeat:
+            day = repeating_day(repeat, part, day, now.date())
         clock, rest = take_time(rest, day.part if day else None)
         due_at, doubts = _resolve(day, clock, now)
+        if repeat and clock is None:  # "gym every day" starts today
+            due_at = _to_utc(day.options[0], 0, now)
+        elif repeat and due_at.astimezone(now.tzinfo).weekday() not in repeat:
+            repeat = sorted((n + 1) % 7 for n in repeat)  # "friday night at 1" is on Saturday
         has_time = clock is not None
 
     command, rest = take(COMMAND, rest)
@@ -59,6 +68,7 @@ def parse_add_task(text: str, now: datetime) -> ActionResult | None:
         has_time=has_time,
         reminder_offsets_min=reminders,
         duration_min=(to_minutes(length[1]) or None) if length else None,
+        repeat_days=repeat,
         confidence=round(SURE * DOUBT**doubts, 2),
         raw_text=text,
     )

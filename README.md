@@ -38,6 +38,7 @@ A parser is a function that takes the text and the current time. It returns an
 | `has_time` | bool | False when only a date was given |
 | `reminder_offsets_min` | list of integers | Minutes before `due_at` to remind. 0 means at that moment |
 | `duration_min` | integer or null | How long it takes |
+| `repeat_days` | list of integers | Weekdays it repeats on, 0 is Monday and 6 is Sunday. Empty when it doesn't repeat. `due_at` is the first time |
 | `confidence` | number from 0 to 1 | How sure the parser is |
 | `raw_text` | string | The original sentence |
 
@@ -53,6 +54,7 @@ in India is stored as 7 January 18:30 UTC.
 | Times | `4 pm`, `16:30`, `at 4`, `noon`, `in 20 minutes` |
 | Reminders | `remind me 30 min before`, `at least half an hour before`, `with a 10 min reminder` |
 | Length | `for 2 hours` |
+| Repeats | `every monday`, `every mon, wed and fri`, `daily`, `every morning`, `on weekdays`, `every weekend` |
 
 Confidence is 0.95 when nothing was guessed, and drops with each guess. These count
 as guesses:
@@ -64,8 +66,8 @@ as guesses:
   `has_time` is false so the app can ask for a time.
 - **A time that has already passed**, or words it could not use.
 
-Numeric dates are day first. Repeating tasks (`every monday`) and time ranges
-(`2-4 pm`) are not supported; they come back with a lower confidence.
+Numeric dates are day first. Other repeats (`every month`, `every 2 weeks`) and time
+ranges (`2-4 pm`) are not supported; they come back with a lower confidence.
 
 ## Develop
 
