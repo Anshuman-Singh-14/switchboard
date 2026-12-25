@@ -101,8 +101,7 @@ def test_hour_without_am_or_pm(text, due):
         "standup today 9 am",  # already past
         "call dad tomorrow morning",  # no exact time
         "meeting next friday 3 pm",  # which friday?
-        "lab 2-4 pm tomorrow",  # ranges are not supported
-        "lab from 2 pm to 4 pm tomorrow",
+        "lab from 2 to 4 tomorrow",  # no am or pm
         "gym every month at 7 pm",  # neither is repeating
         "finish 1/2 of assignment",  # not 1 February
         "fees due 31/2",  # no such date

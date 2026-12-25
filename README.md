@@ -55,7 +55,7 @@ in India is stored as 7 January 18:30 UTC.
 | Times | `4 pm`, `16:30`, `at 4`, `noon`, `half past 7`, `in 20 minutes`, `in 30 seconds` |
 | Reminders | `remind me 30 min before`, `at least half an hour before`, `with a 10 min reminder` |
 | Timers | `set a timer for 10 minutes`, `5 min timer for pasta`, `set an alarm for 6 am` |
-| Length | `for 2 hours` |
+| Length | `for 2 hours`, `2 to 4 pm`, `from 9:30 to 11 am` |
 | Repeats | `every monday`, `every mon, wed and fri`, `every mon wed fri`, `mondays`, `daily`, `every morning`, `on weekdays`, `every weekend` |
 
 Confidence is 0.95 when nothing was guessed, and drops with each guess. These count
@@ -69,8 +69,10 @@ as guesses:
   `has_time` is false so the app can ask for a time.
 - **A time that has already passed**, or words it could not use.
 
-Numeric dates are day first. Other repeats (`every month`, `every 2 weeks`) and time
-ranges (`2-4 pm`) are not supported; they come back with a lower confidence.
+For a range, `due_at` is the start and `duration_min` the time until the end.
+
+Numeric dates are day first. Other repeats (`every month`, `every 2 weeks`) are not
+supported; they come back with a lower confidence.
 
 ## Develop
 

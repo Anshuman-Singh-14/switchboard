@@ -9,6 +9,7 @@ from datetime import UTC, date, datetime, time, timedelta
 from switchboard.models import ActionResult
 from switchboard.planner.dates import Day, take_day
 from switchboard.planner.durations import FROM_NOW, HOURS_OR_MINUTES, to_minutes, to_seconds
+from switchboard.planner.ranges import take_range
 from switchboard.planner.reminders import NO_REMINDER, take_reminders
 from switchboard.planner.repeats import repeating_day, take_repeat
 from switchboard.planner.text import take
@@ -38,6 +39,7 @@ LEFTOVER = (
 def parse_add_task(text: str, now: datetime) -> ActionResult | None:
     doubts = 0
     repeat: list[int] = []
+    until_end = None
     usual_title, rest = timer_to_reminder(text)
     reminders, rest = take_reminders(rest)
 
@@ -53,7 +55,9 @@ def parse_add_task(text: str, now: datetime) -> ActionResult | None:
         day, rest = take_day(rest, now.date())
         if repeat:
             day = repeating_day(repeat, part, day, now.date())
-        clock, rest = take_time(rest, day.part if day else None)
+        clock, until_end, rest = take_range(rest, day.part if day else None)
+        if clock is None:
+            clock, rest = take_time(rest, day.part if day else None)
         due_at, doubts = _resolve(day, clock, now)
         doubts += guess
         if repeat and clock is None:  # "gym every day" starts today
@@ -81,7 +85,7 @@ def parse_add_task(text: str, now: datetime) -> ActionResult | None:
         has_time=has_time,
         reminder_offsets_min=reminders,
         no_reminder=bool(re.search(NO_REMINDER, text, re.IGNORECASE)),
-        duration_min=(to_minutes(length[1]) or None) if length else None,
+        duration_min=(to_minutes(length[1]) or None) if length else until_end,
         repeat_days=repeat,
         confidence=round(SURE * DOUBT**doubts, 2),
         raw_text=text,

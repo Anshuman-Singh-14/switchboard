@@ -26,7 +26,7 @@ CLOCK = [
     rf"{_AT}{_HOUR}\b(?![:.]\d|\s*(?:%|km|kg|rs|min|hour|hr|day)){_PART}",
 ]
 
-# In "2-4 pm" or "2 to 4 pm" we only understand the 4 pm, so be unsure.
+# What ranges.py could not read, like "chapter 2 - 4 pm". We only understand the last time, so be unsure.
 RANGE_BEFORE = r"\d\s*(?:-|–|to|till|until)\s*$"
 
 
@@ -46,7 +46,7 @@ def take_time(text: str, day_part: str | None) -> tuple[Clock | None, str]:
     match, rest = take(PAST_OR_TO, text)
     if match:
         part = match["part"] or day_part
-        clock = _read_clock(match.groupdict(), part and part.lower())
+        clock = read_clock(match.groupdict(), part and part.lower())
         minutes = 30 if match["size"].lower() == "half" else 15
         ahead = minutes if match["way"].lower() == "past" else -minutes
         return Clock([option + ahead for option in clock.options], clock.unsure), rest
@@ -56,14 +56,14 @@ def take_time(text: str, day_part: str | None) -> tuple[Clock | None, str]:
         if match:
             groups = match.groupdict()
             part = groups.get("part") or day_part
-            clock = _read_clock(groups, part and part.lower())
+            clock = read_clock(groups, part and part.lower())
             if re.search(RANGE_BEFORE, text[: match.start()], re.IGNORECASE):
                 clock.unsure = True
             return clock, rest
     return None, text
 
 
-def _read_clock(groups: dict[str, str | None], part: str | None) -> Clock:
+def read_clock(groups: dict[str, str | None], part: str | None) -> Clock:
     hour, minute = int(groups["hour"]), int(groups.get("minute") or 0)
     half = (groups.get("half") or "").lower()
 
