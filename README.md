@@ -51,18 +51,19 @@ in India is stored as 7 January 18:30 UTC.
 
 | Kind | Examples |
 |---|---|
-| Days | `today`, `tomorrow`, `friday`, `next monday`, `25 dec`, `25/12`, `on the 5th`, `in 3 days` |
-| Times | `4 pm`, `16:30`, `at 4`, `noon`, `in 20 minutes`, `in 30 seconds` |
+| Days | `today`, `tomorrow`, `friday`, `next monday`, `25 dec`, `25/12`, `5-1-2027`, `on the 5th`, `in 3 days` |
+| Times | `4 pm`, `16:30`, `at 4`, `noon`, `half past 7`, `in 20 minutes`, `in 30 seconds` |
 | Reminders | `remind me 30 min before`, `at least half an hour before`, `with a 10 min reminder` |
 | Timers | `set a timer for 10 minutes`, `5 min timer for pasta`, `set an alarm for 6 am` |
 | Length | `for 2 hours` |
-| Repeats | `every monday`, `every mon, wed and fri`, `every mon wed fri`, `daily`, `every morning`, `on weekdays`, `every weekend` |
+| Repeats | `every monday`, `every mon, wed and fri`, `every mon wed fri`, `mondays`, `daily`, `every morning`, `on weekdays`, `every weekend` |
 
 Confidence is 0.95 when nothing was guessed, and drops with each guess. These count
 as guesses:
 
 - **No am or pm.** `at 4` means the next 4 o'clock between 07:00 and 22:00.
 - **`next friday`.** It means the Friday of next week, but people disagree.
+- **More than one day without `every`.** `gym mon wed fri` repeats every week.
 - **`midnight`.** It means the end of that day.
 - **A reminder with no time to count back from.** The reminder is kept, and
   `has_time` is false so the app can ask for a time.

@@ -11,7 +11,7 @@ TIMER = (
     rf"|(?P<only_length>(?:an?\s+)?{FROM_NOW}\s+)|an?\s+)?"
     rf"(?P<what>timer|alarm)\b(?=\W*$|\W*(?:for|of|in|at|to|on|every|called|named)\b|\W*{FROM_NOW})"
 )
-LENGTH = rf"(?:\b(?:for|of|in)\s+)?({FROM_NOW})(?!\s+(?:before|early|earlier|prior|ahead)\b)"
+LENGTH = rf"(?:\b(?:for|of|in)\s+)?({FROM_NOW})(?:\s+from\s+now\b)?(?!\s+(?:before|early|earlier|prior|ahead)\b)"
 
 # In "an hour timer", "an" is the number, so it stays.
 ARTICLE = r"^(?:me\s+)?(?:an?|the)\s+(?!hour|minute|second|couple)"

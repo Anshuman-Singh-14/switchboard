@@ -20,7 +20,7 @@ DOUBT = 0.7  # confidence is multiplied by this for every guess we make
 
 COMMAND = (
     r"^\W*(?:please\s+)?(?:(?:add|create|new)\s+(?:an?\s+)?task\b(?:\s*:|\s+to\b)?"
-    r"|(?:don'?t\s+forget|i\s+(?:have|need))\s+to\b|i\s+have\s+(?:an?\b)?|schedule\b)"
+    r"|(?:don'?t\s+forget|i\s+(?:have|need))\s+to\b|i\s+have\s+(?:an?\b)?|schedule\s+(?:an?\b)?)"
 )
 # Signs that the title still holds something we failed to understand.
 LEFTOVER = (
@@ -42,17 +42,20 @@ def parse_add_task(text: str, now: datetime) -> ActionResult | None:
     reminders, rest = take_reminders(rest)
 
     length, rest = take(rf"\bfor\s+({HOURS_OR_MINUTES})", rest)
-    from_now, rest = take(rf"\b(?:in|after)\s+({FROM_NOW})", rest)
+    from_now, rest = take(
+        rf"\b(?:in|after|within)\s+({FROM_NOW})|\b({FROM_NOW})\s+from\s+now\b", rest
+    )
     if from_now:  # "in 20 minutes" gives an exact moment, no date needed
-        due_at = now.astimezone(UTC) + timedelta(seconds=to_seconds(from_now[1]))
+        due_at = now.astimezone(UTC) + timedelta(seconds=to_seconds(from_now[1] or from_now[2]))
         has_time = True
     else:
-        repeat, part, rest = take_repeat(rest)
+        repeat, part, rest, guess = take_repeat(rest)
         day, rest = take_day(rest, now.date())
         if repeat:
             day = repeating_day(repeat, part, day, now.date())
         clock, rest = take_time(rest, day.part if day else None)
         due_at, doubts = _resolve(day, clock, now)
+        doubts += guess
         if repeat and clock is None:  # "gym every day" starts today
             due_at = _to_utc(day.options[0], 0, now)
         elif repeat and due_at.astimezone(now.tzinfo).weekday() not in repeat:
@@ -61,6 +64,8 @@ def parse_add_task(text: str, now: datetime) -> ActionResult | None:
 
     command, rest = take(COMMAND, rest)
     title = _tidy(rest)
+    if reminders:  # "set a reminder tomorrow 5 pm for dentist"
+        title = re.sub(r"^(?:for|about)\s+", "", title, flags=re.IGNORECASE)
     doubts += bool(re.search(LEFTOVER, title, re.IGNORECASE))
     if not title:
         if not reminders:
@@ -111,5 +116,5 @@ def _to_utc(day: date, minutes: int, now: datetime) -> datetime:
 def _tidy(text: str) -> str:
     text = re.sub(r"\s+", " ", text)
     text = re.sub(r"\s+([,.!?])", r"\1", text)
-    text = re.sub(r"^(?:[\s,.;:-]|(?:to|the|and|that)\b)+", "", text, flags=re.IGNORECASE)
+    text = re.sub(r"^(?:[\s,.;:-]|'s\b|(?:to|the|and|that)\b)+", "", text, flags=re.IGNORECASE)
     return re.sub(r"(?:[\s,.;:-]|\b(?:and|at|due|by)\b)+$", "", text, flags=re.IGNORECASE)

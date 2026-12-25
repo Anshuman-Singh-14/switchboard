@@ -1,4 +1,4 @@
-"""Finds the time of day: "4 pm", "16:30", "at 4", "noon"."""
+"""Finds the time of day: "4 pm", "16:30", "at 4", "noon", "half past 7"."""
 
 import re
 from dataclasses import dataclass
@@ -13,6 +13,10 @@ _MINUTE = r"(?P<minute>[0-5]\d)"
 _PART = r"(?:\s+(?:in\s+the\s+|at\s+)?(?P<part>morning|afternoon|evening|night)\b)?"
 
 NAMED = rf"{_AT}?\b(?P<name>noon|midday|midnight)\b"
+PAST_OR_TO = (
+    rf"{_AT}?\b(?P<size>half|quarter)\s+(?P<way>past|to)\s+{_HOUR}\b(?!:)"
+    rf"(?:\s*(?P<half>[ap])\.?m\b\.?)?{_PART}"
+)
 CLOCK = [
     rf"{_AT}?\b{_HOUR}(?:[:.]{_MINUTE})?\s*(?P<half>[ap])\.?m\b\.?",
     rf"{_AT}?\b{_HOUR}:{_MINUTE}\b{_PART}",
@@ -38,6 +42,14 @@ def take_time(text: str, day_part: str | None) -> tuple[Clock | None, str]:
         if match["name"].lower() == "midnight":
             return Clock([24 * 60], unsure=True), rest  # the end of that day
         return Clock([12 * 60]), rest
+
+    match, rest = take(PAST_OR_TO, text)
+    if match:
+        part = match["part"] or day_part
+        clock = _read_clock(match.groupdict(), part and part.lower())
+        minutes = 30 if match["size"].lower() == "half" else 15
+        ahead = minutes if match["way"].lower() == "past" else -minutes
+        return Clock([option + ahead for option in clock.options], clock.unsure), rest
 
     for pattern in CLOCK:
         match, rest = take(pattern, text)

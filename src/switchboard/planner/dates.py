@@ -14,7 +14,7 @@ _PART = r"(?:\s+(?P<part>morning|afternoon|evening|night)\b)?"
 _FULL_DAY = r"(?:mon|tues|wednes|thurs|fri|satur|sun)day"
 _SHORT_DAY = r"(?:mon|tues?|wed|thu(?:rs?)?|fri|sat|sun)"
 _MONTH = (
-    r"(?P<month>jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?"
+    r"(?P<month>jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may(?!\s+(?:be|not|need|have|take)\b)|june?|july?"
     r"|aug(?:ust)?|sept?(?:ember)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)\b"
 )
 _DAY = r"\b(?P<day>\d{1,2})(?:st|nd|rd|th)?"
@@ -27,11 +27,14 @@ RELATIVE = (
     rf"|this\s+(?=morning|afternoon|evening|night))\b(?:'s\b)?{_PART}"
     r"|\bthis\s+(?P<this_part>morning|afternoon|evening)\b"
 )
-IN_DAYS = rf"\bin\s+(?P<length>{DAYS_OR_WEEKS})|\b(?P<next_week>next\s+week)\b"
+IN_DAYS = (
+    rf"\b(?:in|within)\s+(?P<length>{DAYS_OR_WEEKS})|\b(?P<from_now>{DAYS_OR_WEEKS})\s+from\s+now\b"
+    r"|\b(?P<next_week>next\s+week)\b"
+)
 # Short names clash with real words ("sat exam", "sun cream"), so they need a
 # word like "on" before them, or a comma, a time or the end after them.
 WEEKDAY = (
-    rf"{_ON}\b(?:(?P<which>this|next|coming)\s+)?(?P<full>{_FULL_DAY})\b{_PART}"
+    rf"{_ON}\b(?:(?P<which>this(?:\s+coming)?|next|coming)\s+)?(?P<full>{_FULL_DAY})\b{_PART}"
     rf"|\b(?:(?:due|by|on)\s+)*(?P<which2>on|by|this|next|coming)\s+(?P<short>{_SHORT_DAY})\b"
     rf"|\b(?P<short2>{_SHORT_DAY})\b(?=\s*(?:,|$|@|at\b|\d))"
 )
@@ -40,6 +43,7 @@ CALENDAR = [
     rf"{_ON}{_DAY}\s+(?:of\s+)?{_MONTH}{_YEAR}",
     rf"{_ON}\b{_MONTH}\s+{_DAY}\b{_YEAR}",
     r"(?:\b(?:due|by|on)\s+)*\b(?P<day>\d{1,2})/(?P<month>\d{1,2})(?:/(?P<year>20\d\d))?\b(?!/)",
+    r"(?:\b(?:due|by|on)\s+)*\b(?P<day>\d{1,2})[-.](?P<month>\d{1,2})[-.](?P<year>20\d\d)\b",
     r"\b(?:due|by|on)\s+(?:the\s+)?(?P<day>\d{1,2})(?:st|nd|rd|th)\b",
 ]
 
@@ -68,7 +72,7 @@ def take_day(text: str, today: date) -> tuple[Day | None, str]:
 
     match, rest = take(IN_DAYS, text)
     if match:
-        days = 7 if match["next_week"] else to_minutes(match["length"]) // (24 * 60)
+        days = 7 if match["next_week"] else to_minutes(match["length"] or match["from_now"]) // (24 * 60)
         return Day([today + timedelta(days)], unsure=bool(match["next_week"])), rest
 
     match, rest = take(WEEKDAY, text)
