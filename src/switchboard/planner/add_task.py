@@ -12,6 +12,7 @@ from switchboard.planner.durations import FROM_NOW, HOURS_OR_MINUTES, to_minutes
 from switchboard.planner.reminders import NO_REMINDER, take_reminders
 from switchboard.planner.repeats import repeating_day, take_repeat
 from switchboard.planner.text import take
+from switchboard.planner.timers import timer_to_reminder
 from switchboard.planner.times import Clock, take_time
 
 SURE = 0.95
@@ -37,7 +38,8 @@ LEFTOVER = (
 def parse_add_task(text: str, now: datetime) -> ActionResult | None:
     doubts = 0
     repeat: list[int] = []
-    reminders, rest = take_reminders(text)
+    usual_title, rest = timer_to_reminder(text)
+    reminders, rest = take_reminders(rest)
 
     length, rest = take(rf"\bfor\s+({HOURS_OR_MINUTES})", rest)
     from_now, rest = take(rf"\b(?:in|after)\s+({FROM_NOW})", rest)
@@ -63,7 +65,7 @@ def parse_add_task(text: str, now: datetime) -> ActionResult | None:
     if not title:
         if not reminders:
             return None
-        title = "Reminder"
+        title = usual_title
 
     doubts += bool(reminders) and not has_time  # nothing to count back from
     doubts += due_at is None and not (command or reminders)  # may not be a task at all
