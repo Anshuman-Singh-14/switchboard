@@ -108,7 +108,6 @@ def test_hour_without_am_or_pm(text, due):
         "fees due 31/2",  # no such date
         "hello how are you",
         "dentist the day after tomorrow around half past five",
-        "gym every monday wednesday and friday at 6 am",  # the list needs commas
         "pay the bill tomorrow 5 pm, nudge me a day earlier",
         "walk tomorrow 6 pm in the evening",
     ],

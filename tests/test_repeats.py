@@ -18,6 +18,12 @@ ALL = [0, 1, 2, 3, 4, 5, 6]
         ("standup every wednesday 9 am", "standup", "2026-01-14 09:00", [2]),  # past today
         ("chess every wednesday 6 pm", "chess", "2026-01-07 18:00", [2]),
         ("gym every mon, wed and fri at 6 pm", "gym", "2026-01-07 18:00", [0, 2, 4]),
+        ("gym every mon wed fri 6 pm", "gym", "2026-01-07 18:00", [0, 2, 4]),
+        ("every mon wed and fri gym at 6 pm", "gym", "2026-01-07 18:00", [0, 2, 4]),
+        ("gym every monday wednesday friday 6 pm", "gym", "2026-01-07 18:00", [0, 2, 4]),
+        ("gym every monday wednesday and friday 6 pm", "gym", "2026-01-07 18:00", [0, 2, 4]),
+        ("swim every tuesdays thursdays 6 pm", "swim", "2026-01-08 18:00", [1, 3]),
+        ("buy every saturday sun cream 9 am", "buy sun cream", "2026-01-10 09:00", [5]),
         ("yoga each tue & thu 6:30 am", "yoga", "2026-01-08 06:30", [1, 3]),
         ("vitamins daily at 9 pm", "vitamins", "2026-01-07 21:00", ALL),
         ("take vitamins everyday 9 am", "take vitamins", "2026-01-08 09:00", ALL),

@@ -7,9 +7,16 @@ from switchboard.planner.dates import WEEKDAYS, Day
 from switchboard.planner.text import take
 
 _NAME = r"(?:mon(?:day)?|tue(?:s(?:day)?)?|wed(?:nesday)?|thu(?:rs?(?:day)?)?|fri(?:day)?|sat(?:urday)?|sun(?:day)?)s?\b"
+# Between two days: "mon, wed and fri". A space is enough if both are short or both are written
+# out, so "every saturday sun cream" is only about Saturday.
+_BETWEEN = (
+    r"(?:(?:\s*(?:,|&|/|\band\b))+\s*"
+    r"|(?:(?<=day)|(?<=days))\s+(?=\w+day)"
+    r"|(?<!day)(?<!days)\s+(?!\w+day))"
+)
 
 REPEAT = (
-    rf"(?:\b(?:every|each)\s+(?P<names>{_NAME}(?:(?:\s*(?:,|&|/|\band\b))+\s*{_NAME})*)"
+    rf"(?:\b(?:every|each)\s+(?P<names>{_NAME}(?:{_BETWEEN}{_NAME})*)"
     r"|(?:\bon\s+)?\b(?:(?:every|each)\s+)?(?:(?P<weekday>weekdays?)|(?P<weekend>weekends?))\b"
     r"|\b(?:(?:every|each)\s*day|daily)\b"
     r")(?:\s+(?P<part>morning|afternoon|evening|night)\b)?"

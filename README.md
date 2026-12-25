@@ -55,7 +55,7 @@ in India is stored as 7 January 18:30 UTC.
 | Times | `4 pm`, `16:30`, `at 4`, `noon`, `in 20 minutes`, `in 30 seconds` |
 | Reminders | `remind me 30 min before`, `at least half an hour before`, `with a 10 min reminder` |
 | Length | `for 2 hours` |
-| Repeats | `every monday`, `every mon, wed and fri`, `daily`, `every morning`, `on weekdays`, `every weekend` |
+| Repeats | `every monday`, `every mon, wed and fri`, `every mon wed fri`, `daily`, `every morning`, `on weekdays`, `every weekend` |
 
 Confidence is 0.95 when nothing was guessed, and drops with each guess. These count
 as guesses:
